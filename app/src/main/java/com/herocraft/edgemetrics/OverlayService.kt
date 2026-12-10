@@ -328,7 +328,7 @@ class OverlayService : Service() {
         }
 
         override fun onDraw(canvas: Canvas) {
-            val inset = dp(1.5f).toFloat()
+            val inset = dp(2).toFloat()
             val rect = RectF(inset, inset, width - inset, height - inset)
             val radii = floatArrayOf(
                 0f, 0f,
