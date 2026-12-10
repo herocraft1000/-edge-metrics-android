@@ -47,7 +47,7 @@ class OverlayService : Service() {
             background=android.graphics.drawable.GradientDrawable().apply{setColor(0xE910131B.toInt());cornerRadius=30f;setStroke(1,0xFF303A4A.toInt())}
         }
         box.addView(TextView(this).apply{text=if(collapsed) "‹" else "⋮";textSize=20f;gravity=Gravity.CENTER;setTextColor(Color.WHITE);setOnClickListener{collapsed=!collapsed;drawPanel()}})
-        if(!collapsed) data.forEach{m->box.addView(TextView(this).apply{text=m.value.toString()+"%\n"+m.name.take(9);textSize=10f;gravity=Gravity.CENTER;setTextColor(m.color);setPadding(4,7,4,7)})}
+        if(!collapsed) data.forEach{m->box.addView(MetricRingView(this,m),LinearLayout.LayoutParams(dp(68),dp(76)))}
         box.setOnTouchListener(object:View.OnTouchListener{
             var startX=0;var startY=0;var downX=0f;var downY=0f
             override fun onTouch(v:View,e:MotionEvent):Boolean{when(e.action){
@@ -58,5 +58,45 @@ class OverlayService : Service() {
         panel=box
         try{wm.addView(box,params)}catch(_:Exception){panel=null}
     }
+    private fun dp(value:Int)= (value*resources.displayMetrics.density).roundToInt()
     override fun onDestroy(){handler.removeCallbacks(ticker);panel?.let{try{wm.removeView(it)}catch(_:Exception){}};panel=null;super.onDestroy()}
+}
+
+private class MetricRingView(context:Context, private val metric:Metric):View(context) {
+    private val density=resources.displayMetrics.density
+    private val track=android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+        style=android.graphics.Paint.Style.STROKE
+        strokeWidth=4.5f*density
+        strokeCap=android.graphics.Paint.Cap.ROUND
+        color=0xFF354052.toInt()
+    }
+    private val progress=android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+        style=android.graphics.Paint.Style.STROKE
+        strokeWidth=4.5f*density
+        strokeCap=android.graphics.Paint.Cap.ROUND
+        color=metric.color
+    }
+    private val valuePaint=android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+        color=Color.WHITE
+        textAlign=android.graphics.Paint.Align.CENTER
+        textSize=13f*density
+        typeface=android.graphics.Typeface.create("sans-serif-medium",android.graphics.Typeface.BOLD)
+    }
+    private val namePaint=android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+        color=0xFFB9C3D2.toInt()
+        textAlign=android.graphics.Paint.Align.CENTER
+        textSize=9f*density
+    }
+    override fun onDraw(canvas:android.graphics.Canvas) {
+        super.onDraw(canvas)
+        val cx=width/2f
+        val cy=29f*density
+        val radius=19f*density
+        val bounds=android.graphics.RectF(cx-radius,cy-radius,cx+radius,cy+radius)
+        canvas.drawArc(bounds,-90f,360f,false,track)
+        canvas.drawArc(bounds,-90f,metric.value.coerceIn(0,100)*3.6f,false,progress)
+        val baseline=cy-(valuePaint.ascent()+valuePaint.descent())/2f
+        canvas.drawText("${metric.value.coerceIn(0,100)}%",cx,baseline,valuePaint)
+        canvas.drawText(metric.name.take(10),cx,69f*density,namePaint)
+    }
 }
