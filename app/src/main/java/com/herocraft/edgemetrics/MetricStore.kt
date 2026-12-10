@@ -82,6 +82,13 @@ object MetricStore {
         c.getSharedPreferences(PREFS, 0).edit().putBoolean("overlay_enabled", enabled).apply()
     }
 
+    fun temperatureUnit(c: Context) =
+        c.getSharedPreferences(PREFS, 0).getString("temperature_unit", "Celsius") ?: "Celsius"
+
+    fun setTemperatureUnit(c: Context, unit: String) {
+        c.getSharedPreferences(PREFS, 0).edit().putString("temperature_unit", if (unit == "Fahrenheit") "Fahrenheit" else "Celsius").apply()
+    }
+
     fun isArabic(c: Context) =
         c.getSharedPreferences(PREFS, 0).getBoolean("language_ar", true)
 
