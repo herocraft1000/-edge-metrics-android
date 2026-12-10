@@ -116,7 +116,7 @@ class OverlayService : Service() {
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER_HORIZONTAL
-            setPadding(dp(4), dp(4), dp(4), dp(4))
+            setPadding(0, dp(4), 0, dp(4))
             clipChildren = false
             clipToPadding = false
         }
@@ -124,18 +124,18 @@ class OverlayService : Service() {
         val sidebar = EdgeBarLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER
-            setPadding(dp(10), dp(12), dp(10), dp(12))
+            setPadding(dp(if (collapsed) 6 else 10), dp(10), dp(if (collapsed) 6 else 10), dp(10))
             glowColor = chargingColor
-            cornerRadius = if (collapsed) dp(36).toFloat() else dp(24).toFloat()
+            cornerRadius = if (collapsed) dp(26).toFloat() else dp(22).toFloat()
             layoutParams = LinearLayout.LayoutParams(
-                if (collapsed) dp(76) else dp(116),
+                if (collapsed) dp(84) else dp(132),
                 LinearLayout.LayoutParams.WRAP_CONTENT
             )
             setOnTouchListener(dragListener)
         }
 
         val toggle = TextView(this).apply {
-            text = if (collapsed) "‹" else "›"
+            text = if (collapsed) "›" else "‹"
             textSize = 18f
             gravity = Gravity.CENTER
             typeface = Typeface.DEFAULT_BOLD
@@ -183,7 +183,7 @@ class OverlayService : Service() {
             WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
             PixelFormat.TRANSLUCENT
         ).apply {
-            gravity = Gravity.RIGHT or Gravity.TOP
+            gravity = Gravity.LEFT or Gravity.TOP
             x = positionX
             y = if (positionY == 0) dp(150) else positionY
         }
@@ -267,7 +267,7 @@ class OverlayService : Service() {
             }
             MotionEvent.ACTION_MOVE -> {
                 val state = view.tag as? FloatArray ?: return@OnTouchListener true
-                val dx = (state[2] - event.rawX).toInt()
+                val dx = (event.rawX - state[2]).toInt()
                 val dy = (event.rawY - state[3]).toInt()
                 val moved = abs(dx) > dp(3) || abs(dy) > dp(3)
                 if (moved) state[4] = 1f
@@ -328,22 +328,29 @@ class OverlayService : Service() {
         }
 
         override fun onDraw(canvas: Canvas) {
-            val inset = dp(5).toFloat()
+            val inset = dp(1.5f).toFloat()
             val rect = RectF(inset, inset, width - inset, height - inset)
+            val radii = floatArrayOf(
+                0f, 0f,
+                cornerRadius, cornerRadius,
+                cornerRadius, cornerRadius,
+                0f, 0f
+            )
+            val shape = Path().apply { addRoundRect(rect, radii, Path.Direction.CW) }
             paint.style = Paint.Style.FILL
             paint.color = Color.BLACK
             paint.clearShadowLayer()
-            canvas.drawRoundRect(rect, cornerRadius, cornerRadius, paint)
+            canvas.drawPath(shape, paint)
 
             paint.style = Paint.Style.STROKE
             paint.strokeWidth = dp(1).toFloat()
             paint.color = if (glowColor == Color.TRANSPARENT) 0xFF30343D.toInt() else glowColor
             if (glowColor != Color.TRANSPARENT) {
                 paint.setShadowLayer(dp(7).toFloat(), 0f, 0f, glowColor)
-                canvas.drawRoundRect(rect, cornerRadius, cornerRadius, paint)
+                canvas.drawPath(shape, paint)
                 paint.clearShadowLayer()
             }
-            canvas.drawRoundRect(rect, cornerRadius, cornerRadius, paint)
+            canvas.drawPath(shape, paint)
         }
     }
 
