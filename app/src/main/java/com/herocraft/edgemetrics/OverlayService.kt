@@ -71,7 +71,7 @@ class OverlayService : Service() {
             if (Build.VERSION.SDK_INT >= 26) WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY else WindowManager.LayoutParams.TYPE_PHONE,
             WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
             PixelFormat.TRANSLUCENT
-        ).apply { gravity = Gravity.END or Gravity.CENTER_VERTICAL; x = 8 }
+        ).apply { gravity = Gravity.END or Gravity.TOP; x = 8; y = dp(120) }
         val box = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER
@@ -97,7 +97,7 @@ class OverlayService : Service() {
                     MotionEvent.ACTION_DOWN -> { startX = params.x; startY = params.y; downX = e.rawX; downY = e.rawY; return true }
                     MotionEvent.ACTION_MOVE -> {
                         params.x = startX + (downX - e.rawX).toInt()
-                        params.y = startY + (e.rawY - downY).toInt()
+                        params.y = (startY + (e.rawY - downY).toInt()).coerceIn(minOverlayY(), maxOverlayY(box))
                         try { wm.updateViewLayout(box, params) } catch (_: Exception) {}
                         return true
                     }
@@ -107,6 +107,21 @@ class OverlayService : Service() {
         })
         panel = box
         try { wm.addView(box, params) } catch (_: Exception) { panel = null }
+    }
+
+    private fun minOverlayY(): Int {
+        val id = resources.getIdentifier("status_bar_height", "dimen", "android")
+        val statusBar = if (id != 0) resources.getDimensionPixelSize(id) else dp(24)
+        return statusBar + dp(8)
+    }
+
+    private fun maxOverlayY(view: View): Int {
+        val navId = resources.getIdentifier("navigation_bar_height", "dimen", "android")
+        val navBar = if (navId != 0) resources.getDimensionPixelSize(navId) else dp(48)
+        val metrics = android.util.DisplayMetrics()
+        @Suppress("DEPRECATION")
+        wm.defaultDisplay.getRealMetrics(metrics)
+        return (metrics.heightPixels - navBar - view.height - dp(12)).coerceAtLeast(minOverlayY())
     }
 
     private fun dp(value: Int) = (value * resources.displayMetrics.density).roundToInt()
