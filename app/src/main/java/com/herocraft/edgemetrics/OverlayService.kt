@@ -124,7 +124,7 @@ class OverlayService : Service() {
         val sidebar = EdgeBarLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER
-            setPadding(dp(7), dp(9), dp(7), dp(9))
+            setPadding(dp(10), dp(12), dp(10), dp(12))
             glowColor = chargingColor
             cornerRadius = if (collapsed) dp(36).toFloat() else dp(24).toFloat()
             layoutParams = LinearLayout.LayoutParams(
@@ -183,7 +183,7 @@ class OverlayService : Service() {
             WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
             PixelFormat.TRANSLUCENT
         ).apply {
-            gravity = Gravity.END or Gravity.TOP
+            gravity = Gravity.RIGHT or Gravity.TOP
             x = positionX
             y = if (positionY == 0) dp(150) else positionY
         }
@@ -328,7 +328,8 @@ class OverlayService : Service() {
         }
 
         override fun onDraw(canvas: Canvas) {
-            val rect = RectF(1f, 1f, width - 1f, height - 1f)
+            val inset = dp(5).toFloat()
+            val rect = RectF(inset, inset, width - inset, height - inset)
             paint.style = Paint.Style.FILL
             paint.color = Color.BLACK
             paint.clearShadowLayer()
