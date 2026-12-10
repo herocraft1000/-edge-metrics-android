@@ -40,10 +40,8 @@ class MainActivity : Activity() {
 
     override fun onResume() {
         super.onResume()
-        if (::items.isInitialized) {
-            items = MetricStore.load(this)
-            if (settingsPage) drawSettings() else drawHome()
-        }
+        items = MetricStore.load(this)
+        if (settingsPage) drawSettings() else drawHome()
     }
 
     private fun dp(v: Int) = (v * resources.displayMetrics.density).toInt()
