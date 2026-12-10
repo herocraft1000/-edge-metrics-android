@@ -12,6 +12,7 @@ import android.graphics.*
 import android.graphics.drawable.GradientDrawable
 import android.view.Gravity
 import android.view.View
+import android.view.WindowInsets
 import android.widget.*
 import android.Manifest
 import android.content.pm.PackageManager
@@ -63,7 +64,22 @@ class MainActivity : Activity() {
         }
 
     private fun basePage(title: String, subtitle: String): Pair<LinearLayout, LinearLayout> {
-        val root = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setBackgroundColor(bg) }
+        val root = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setBackgroundColor(bg)
+            // Android 15+ draws app content edge-to-edge. Reserve the system
+            // navigation-bar area so the app's own bottom navigation stays above it.
+            setOnApplyWindowInsetsListener { view, insets ->
+                val bottomInset = if (Build.VERSION.SDK_INT >= 30) {
+                    insets.getInsets(WindowInsets.Type.navigationBars()).bottom
+                } else {
+                    @Suppress("DEPRECATION")
+                    insets.systemWindowInsetBottom
+                }
+                view.setPadding(view.paddingLeft, view.paddingTop, view.paddingRight, bottomInset)
+                insets
+            }
+        }
         val scroll = ScrollView(this).apply { clipToPadding = false }
         val body = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
