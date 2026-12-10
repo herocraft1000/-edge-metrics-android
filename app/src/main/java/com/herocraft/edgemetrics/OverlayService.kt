@@ -124,18 +124,18 @@ class OverlayService : Service() {
         val sidebar = EdgeBarLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER
-            setPadding(dp(if (collapsed) 6 else 10), dp(10), dp(if (collapsed) 6 else 10), dp(10))
+            setPadding(dp(1), dp(8), dp(1), dp(8))
             glowColor = chargingColor
             cornerRadius = if (collapsed) dp(26).toFloat() else dp(22).toFloat()
             layoutParams = LinearLayout.LayoutParams(
-                if (collapsed) dp(84) else dp(132),
+                if (collapsed) dp(21) else dp(33),
                 LinearLayout.LayoutParams.WRAP_CONTENT
             )
             setOnTouchListener(dragListener)
         }
 
         val toggle = TextView(this).apply {
-            text = if (collapsed) "›" else "‹"
+            text = if (collapsed) "‹" else "›"
             textSize = 18f
             gravity = Gravity.CENTER
             typeface = Typeface.DEFAULT_BOLD
@@ -183,8 +183,8 @@ class OverlayService : Service() {
             WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
             PixelFormat.TRANSLUCENT
         ).apply {
-            gravity = Gravity.LEFT or Gravity.TOP
-            x = positionX
+            gravity = Gravity.RIGHT or Gravity.TOP
+            x = 0
             y = if (positionY == 0) dp(150) else positionY
         }
         positionY = params.y
@@ -218,43 +218,15 @@ class OverlayService : Service() {
             else -> "${metric.value}%"
         }
 
-        val row = LinearLayout(this).apply {
+        return LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-            setPadding(dp(2), dp(2), dp(2), dp(2))
+            gravity = Gravity.CENTER
+            setPadding(0, dp(1), 0, dp(1))
+            addView(
+                MetricIconView(this@OverlayService, metric.source, color, batteryLevel, isCharging, value),
+                LinearLayout.LayoutParams(-1, -1)
+            )
         }
-        row.addView(MetricIconView(this, metric.source, color, batteryLevel, isCharging),
-            LinearLayout.LayoutParams(dp(if (compact) 20 else 24), dp(if (compact) 20 else 24)))
-        val info = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            gravity = if (compact) Gravity.CENTER else Gravity.CENTER_VERTICAL
-            setPadding(dp(5), 0, 0, 0)
-        }
-        if (!compact) {
-            val label = when (metric.source) {
-                "battery" -> "BATTERY"
-                "memory" -> "RAM"
-                "temperature" -> "TEMP"
-                else -> metric.name.uppercase()
-            }
-            info.addView(TextView(this).apply {
-                text = label
-                textSize = 8f
-                typeface = Typeface.DEFAULT_BOLD
-                setTextColor(0xFF9CA9BD.toInt())
-                includeFontPadding = false
-            })
-        }
-        info.addView(TextView(this).apply {
-            text = value
-            textSize = if (compact) 10f else 12f
-            typeface = Typeface.create("sans-serif-medium", Typeface.BOLD)
-            setTextColor(Color.WHITE)
-            includeFontPadding = false
-            maxLines = 1
-        })
-        row.addView(info, LinearLayout.LayoutParams(0, -2, 1f))
-        return row
     }
 
     private val dragListener = View.OnTouchListener { view, event ->
@@ -271,9 +243,9 @@ class OverlayService : Service() {
                 val dy = (event.rawY - state[3]).toInt()
                 val moved = abs(dx) > dp(3) || abs(dy) > dp(3)
                 if (moved) state[4] = 1f
-                params.x = (state[0].toInt() + dx).coerceIn(0, maxOverlayX(root))
+                params.x = 0
                 params.y = (state[1].toInt() + dy).coerceIn(minOverlayY(), maxOverlayY(root))
-                positionX = params.x
+                positionX = 0
                 positionY = params.y
                 try { wm.updateViewLayout(root, params) } catch (_: Exception) {}
                 true
@@ -331,10 +303,10 @@ class OverlayService : Service() {
             val inset = dp(2).toFloat()
             val rect = RectF(inset, inset, width - inset, height - inset)
             val radii = floatArrayOf(
+                cornerRadius, cornerRadius,
                 0f, 0f,
-                cornerRadius, cornerRadius,
-                cornerRadius, cornerRadius,
-                0f, 0f
+                0f, 0f,
+                cornerRadius, cornerRadius
             )
             val shape = Path().apply { addRoundRect(rect, radii, Path.Direction.CW) }
             paint.style = Paint.Style.FILL
@@ -359,7 +331,8 @@ class OverlayService : Service() {
         private val source: String,
         private val iconColor: Int,
         private val level: Int,
-        private val charging: Boolean
+        private val charging: Boolean,
+        private val displayValue: String
     ) : View(context) {
         private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
 
@@ -411,6 +384,12 @@ class OverlayService : Service() {
                     canvas.drawCircle(14f, 21f, 3f, paint)
                 }
             }
+            paint.style = Paint.Style.FILL
+            paint.color = Color.WHITE
+            paint.textAlign = Paint.Align.CENTER
+            paint.typeface = Typeface.create("sans-serif-condensed", Typeface.BOLD)
+            paint.textSize = if (displayValue.length > 4) 6.2f else 7.5f
+            canvas.drawText(displayValue, 14f, 17.5f, paint)
             canvas.restore()
         }
     }
