@@ -269,7 +269,7 @@ class OverlayService : Service() {
                 val state = view.tag as? FloatArray ?: return@OnTouchListener true
                 val dx = (state[2] - event.rawX).toInt()
                 val dy = (event.rawY - state[3]).toInt()
-                moved = abs(dx) > dp(3) || abs(dy) > dp(3)
+                val moved = abs(dx) > dp(3) || abs(dy) > dp(3)
                 if (moved) state[4] = 1f
                 params.x = (state[0].toInt() + dx).coerceIn(0, maxOverlayX(root))
                 params.y = (state[1].toInt() + dy).coerceIn(minOverlayY(), maxOverlayY(root))
