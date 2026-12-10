@@ -3,6 +3,7 @@ package com.herocraft.edgemetrics
 import android.app.Activity
 import android.app.AlertDialog
 import android.content.Intent
+import android.content.res.ColorStateList
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
@@ -123,6 +124,7 @@ class MainActivity : Activity() {
                 isChecked = metric.enabled
                 text = ""
                 contentDescription = t("Show indicator", "إظهار المؤشر")
+                applySwitchColors(this)
                 setOnCheckedChangeListener { _, checked ->
                     metric.enabled = checked
                     MetricStore.save(this@MainActivity, items)
@@ -215,11 +217,18 @@ class MainActivity : Activity() {
         val toggle = Switch(this).apply {
             isChecked = checked
             text = ""
+            applySwitchColors(this)
             setOnCheckedChangeListener { _, value -> changed(value) }
         }
         card.addView(toggle)
         card.setOnClickListener { toggle.isChecked = !toggle.isChecked }
         return card
+    }
+
+    private fun applySwitchColors(toggle: Switch) {
+        val states = arrayOf(intArrayOf(android.R.attr.state_checked), intArrayOf())
+        toggle.thumbTintList = ColorStateList(states, intArrayOf(0xFF20D89A.toInt(), 0xFFE34C5B.toInt()))
+        toggle.trackTintList = ColorStateList(states, intArrayOf(0x6620D89A, 0x66E34C5B))
     }
 
     private fun languageButton(label: String, selected: Boolean, click: () -> Unit) =
