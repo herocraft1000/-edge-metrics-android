@@ -270,11 +270,11 @@ class OverlayService : Service() {
                 startY = params.y
                 downX = event.rawX
                 downY = event.rawY
-                view.setTag(R.idTag(), floatArrayOf(startX.toFloat(), startY.toFloat(), downX, downY, 0f))
+                view.tag = floatArrayOf(params.x.toFloat(), params.y.toFloat(), event.rawX, event.rawY, 0f)
                 true
             }
             MotionEvent.ACTION_MOVE -> {
-                val state = view.getTag(R.idTag()) as? FloatArray ?: return@OnTouchListener true
+                val state = view.tag as? FloatArray ?: return@OnTouchListener true
                 val dx = (state[2] - event.rawX).toInt()
                 val dy = (event.rawY - state[3]).toInt()
                 moved = abs(dx) > dp(3) || abs(dy) > dp(3)
@@ -287,7 +287,7 @@ class OverlayService : Service() {
                 true
             }
             MotionEvent.ACTION_UP -> {
-                val state = view.getTag(R.idTag()) as? FloatArray
+                val state = view.tag as? FloatArray
                 if (state == null || state[4] == 0f) {
                     collapsed = !collapsed
                     drawPanel()
@@ -323,7 +323,6 @@ class OverlayService : Service() {
 
     private fun dp(value: Int) = (value * resources.displayMetrics.density).roundToInt()
 
-    private fun View.R.idTag(): Int = 0x0ED6A
 
     private inner class EdgeBarLayout(context: Context) : LinearLayout(context) {
         private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
