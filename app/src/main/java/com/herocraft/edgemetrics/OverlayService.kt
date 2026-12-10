@@ -4,7 +4,11 @@ import android.app.*
 import android.content.*
 import android.graphics.Color
 import android.graphics.PixelFormat
+import android.graphics.Typeface
+import android.graphics.drawable.GradientDrawable
 import android.os.*
+import android.text.SpannableString
+import android.text.style.ForegroundColorSpan
 import android.view.*
 import android.widget.*
 import kotlin.math.roundToInt
@@ -72,35 +76,89 @@ class OverlayService : Service() {
             WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
             PixelFormat.TRANSLUCENT
         ).apply { gravity = Gravity.END or Gravity.TOP; x = 8; y = dp(120) }
+
         val box = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(7), dp(4), dp(9), dp(4))
+            background = GradientDrawable().apply {
+                setColor(0xE910131B.toInt())
+                cornerRadius = dp(20).toFloat()
+                setStroke(dp(1), 0xFF303A4A.toInt())
+            }
+            elevation = dp(8).toFloat()
+        }
+
+        val toggle = TextView(this).apply {
+            text = if (collapsed) "›" else "‹"
+            textSize = 17f
             gravity = Gravity.CENTER
-            setPadding(dp(9), dp(10), dp(9), dp(10))
-            background = android.graphics.drawable.GradientDrawable().apply {
-                setColor(0xE910131B.toInt()); cornerRadius = dp(24).toFloat(); setStroke(dp(1), 0xFF303A4A.toInt())
+            typeface = Typeface.DEFAULT_BOLD
+            setTextColor(0xFF9EACC0.toInt())
+            setPadding(dp(3), 0, dp(5), 0)
+            setOnClickListener { collapsed = !collapsed; drawPanel() }
+        }
+        box.addView(toggle, LinearLayout.LayoutParams(dp(20), dp(24)))
+
+        if (!collapsed) {
+            data.forEachIndexed { index, metric ->
+                val shortName = when (metric.source) {
+                    "battery" -> "BAT"
+                    "memory" -> "RAM"
+                    "temperature" -> "TEMP"
+                    else -> metric.name.take(4).uppercase()
+                }
+                val value = if (metric.source == "temperature") "${metric.value}°" else "${metric.value}%"
+                val label = SpannableString("● $shortName $value")
+                label.setSpan(ForegroundColorSpan(metric.color), 0, 1, SpannableString.SPAN_EXCLUSIVE_EXCLUSIVE)
+                val item = TextView(this).apply {
+                    text = label
+                    textSize = 9.5f
+                    gravity = Gravity.CENTER
+                    typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+                    setTextColor(Color.WHITE)
+                    setPadding(dp(3), 0, dp(3), 0)
+                    maxLines = 1
+                    includeFontPadding = false
+                }
+                box.addView(item, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, dp(24)))
+                if (index < data.lastIndex) {
+                    box.addView(TextView(this).apply {
+                        text = "·"
+                        textSize = 12f
+                        gravity = Gravity.CENTER
+                        setTextColor(0xFF536176.toInt())
+                    }, LinearLayout.LayoutParams(dp(8), dp(24)))
+                }
             }
         }
-        box.addView(TextView(this).apply {
-            text = if (collapsed) "‹" else "⋮"; textSize = 20f; gravity = Gravity.CENTER; setTextColor(Color.WHITE)
-            setOnClickListener { collapsed = !collapsed; drawPanel() }
-        })
-        if (!collapsed) data.forEach { metric ->
-            box.addView(MetricRingView(this, metric), LinearLayout.LayoutParams(dp(68), dp(76)))
-        }
+
         box.setOnTouchListener(object : View.OnTouchListener {
             var startX = 0
             var startY = 0
             var downX = 0f
             var downY = 0f
+            var moved = false
             override fun onTouch(v: View, e: MotionEvent): Boolean {
                 when (e.action) {
-                    MotionEvent.ACTION_DOWN -> { startX = params.x; startY = params.y; downX = e.rawX; downY = e.rawY; return true }
+                    MotionEvent.ACTION_DOWN -> {
+                        startX = params.x
+                        startY = params.y
+                        downX = e.rawX
+                        downY = e.rawY
+                        moved = false
+                        return true
+                    }
                     MotionEvent.ACTION_MOVE -> {
-                        params.x = startX + (downX - e.rawX).toInt()
-                        params.y = (startY + (e.rawY - downY).toInt()).coerceIn(minOverlayY(), maxOverlayY(box))
+                        val dx = (downX - e.rawX).toInt()
+                        val dy = (e.rawY - downY).toInt()
+                        if (kotlin.math.abs(dx) > dp(3) || kotlin.math.abs(dy) > dp(3)) moved = true
+                        params.x = startX + dx
+                        params.y = (startY + dy).coerceIn(minOverlayY(), maxOverlayY(box))
                         try { wm.updateViewLayout(box, params) } catch (_: Exception) {}
                         return true
                     }
+                    MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> return moved
                 }
                 return false
             }
@@ -130,38 +188,5 @@ class OverlayService : Service() {
         panel?.let { try { wm.removeView(it) } catch (_: Exception) {} }
         panel = null
         super.onDestroy()
-    }
-}
-
-private class MetricRingView(context: Context, private val metric: Metric) : View(context) {
-    private val density = resources.displayMetrics.density
-    private val track = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
-        style = android.graphics.Paint.Style.STROKE; strokeWidth = 4.5f * density
-        strokeCap = android.graphics.Paint.Cap.ROUND; color = 0xFF354052.toInt()
-    }
-    private val progress = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
-        style = android.graphics.Paint.Style.STROKE; strokeWidth = 4.5f * density
-        strokeCap = android.graphics.Paint.Cap.ROUND; color = metric.color
-    }
-    private val valuePaint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
-        color = Color.WHITE; textAlign = android.graphics.Paint.Align.CENTER
-        textSize = 13f * density; typeface = android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.BOLD)
-    }
-    private val namePaint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
-        color = 0xFFB9C3D2.toInt(); textAlign = android.graphics.Paint.Align.CENTER; textSize = 9f * density
-    }
-    override fun onDraw(canvas: android.graphics.Canvas) {
-        super.onDraw(canvas)
-        val cx = width / 2f
-        val cy = 29f * density
-        val radius = 19f * density
-        val bounds = android.graphics.RectF(cx - radius, cy - radius, cx + radius, cy + radius)
-        canvas.drawArc(bounds, -90f, 360f, false, track)
-        val sweep = if (metric.source == "temperature") 210f else metric.value.coerceIn(0, 100) * 3.6f
-        canvas.drawArc(bounds, -90f, sweep, false, progress)
-        val baseline = cy - (valuePaint.ascent() + valuePaint.descent()) / 2f
-        val display = if (metric.source == "temperature") "${metric.value}°" else "${metric.value}%"
-        canvas.drawText(display, cx, baseline, valuePaint)
-        canvas.drawText(metric.name.take(10), cx, 69f * density, namePaint)
     }
 }
