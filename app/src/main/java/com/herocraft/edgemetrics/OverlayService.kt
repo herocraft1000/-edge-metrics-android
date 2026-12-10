@@ -14,7 +14,7 @@ class OverlayService : Service() {
     private lateinit var wm: WindowManager
     private var overlayRoot: LinearLayout? = null
     private var bar: EdgeBarLayout? = null
-    private var collapsed = false
+    private var collapsed = true
     private var positionX = 0
     private var positionY = 0
     private var batteryLevel = 0
@@ -187,6 +187,7 @@ class OverlayService : Service() {
             x = positionX
             y = if (positionY == 0) dp(150) else positionY
         }
+        positionY = params.y
 
         bar = sidebar
         overlayRoot = root
@@ -259,17 +260,8 @@ class OverlayService : Service() {
     private val dragListener = View.OnTouchListener { view, event ->
         val root = overlayRoot ?: return@OnTouchListener false
         val params = root.tag as? WindowManager.LayoutParams ?: return@OnTouchListener false
-        var startX = 0
-        var startY = 0
-        var downX = 0f
-        var downY = 0f
-        var moved = false
         when (event.action) {
             MotionEvent.ACTION_DOWN -> {
-                startX = params.x
-                startY = params.y
-                downX = event.rawX
-                downY = event.rawY
                 view.tag = floatArrayOf(params.x.toFloat(), params.y.toFloat(), event.rawX, event.rawY, 0f)
                 true
             }
