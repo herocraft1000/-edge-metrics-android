@@ -16,6 +16,7 @@ import android.view.WindowInsets
 import android.widget.*
 import android.Manifest
 import android.content.pm.PackageManager
+import kotlin.math.roundToInt
 
 class MainActivity : Activity() {
     companion object {
