@@ -18,6 +18,9 @@ import android.Manifest
 import android.content.pm.PackageManager
 
 class MainActivity : Activity() {
+    companion object {
+        const val EXTRA_OPEN_SETTINGS = "open_settings"
+    }
     private var items = mutableListOf<Metric>()
     private var ar = true
     private var settingsPage = false
@@ -34,7 +37,8 @@ class MainActivity : Activity() {
         window.navigationBarColor = bg
         ar = MetricStore.isArabic(this)
         items = MetricStore.load(this)
-        drawHome()
+        settingsPage = intent.getBooleanExtra(EXTRA_OPEN_SETTINGS, false)
+        if (settingsPage) drawSettings() else drawHome()
         if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
             requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 5)
         }
@@ -43,6 +47,13 @@ class MainActivity : Activity() {
     override fun onResume() {
         super.onResume()
         items = MetricStore.load(this)
+        if (settingsPage) drawSettings() else drawHome()
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        settingsPage = intent.getBooleanExtra(EXTRA_OPEN_SETTINGS, false)
         if (settingsPage) drawSettings() else drawHome()
     }
 
@@ -188,6 +199,32 @@ class MainActivity : Activity() {
         languageCard.addView(languageRow)
         body.addView(languageCard)
         body.addView(space(14))
+        body.addView(text(t("TEMPERATURE", "الحرارة"), 12f, cyan, true))
+        body.addView(space(10))
+        val temperatureCard = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(16), dp(15), dp(16), dp(15))
+            background = rounded(panel, 20, 0xFF293653.toInt())
+        }
+        temperatureCard.addView(text(t("Temperature unit", "وحدة قياس الحرارة"), 16f, Color.WHITE, true))
+        temperatureCard.addView(text(t("Choose Celsius or Fahrenheit for the floating indicator", "اختر وحدة الحرارة التي تظهر في الشريط العائم"), 11f, muted))
+        temperatureCard.addView(space(12))
+        val temperatureRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
+        val currentUnit = MetricStore.temperatureUnit(this)
+        temperatureRow.addView(languageButton("Celsius  °C", currentUnit == "Celsius") {
+            MetricStore.setTemperatureUnit(this, "Celsius")
+            refreshOverlay()
+            drawSettings()
+        }, LinearLayout.LayoutParams(0, dp(46), 1f))
+        temperatureRow.addView(View(this).apply { layoutParams = LinearLayout.LayoutParams(dp(10), 1) })
+        temperatureRow.addView(languageButton("Fahrenheit  °F", currentUnit == "Fahrenheit") {
+            MetricStore.setTemperatureUnit(this, "Fahrenheit")
+            refreshOverlay()
+            drawSettings()
+        }, LinearLayout.LayoutParams(0, dp(46), 1f))
+        temperatureCard.addView(temperatureRow)
+        body.addView(temperatureCard)
+        body.addView(space(14))
         body.addView(text(t("FLOATING SIDEBAR", "الشريط العائم"), 12f, cyan, true))
         body.addView(space(10))
         body.addView(toggleCard(
@@ -288,8 +325,14 @@ class MainActivity : Activity() {
         else -> t("Battery temperature reading", "قراءة حرارة البطارية")
     }
 
+    private fun displayTemperature(value: Int): String {
+        return if (MetricStore.temperatureUnit(this) == "Fahrenheit") {
+            "${(value * 9f / 5f + 32f).roundToInt()}°F"
+        } else "${value}°C"
+    }
+
     private fun metricValueText(source: String, value: Int) =
-        if (source == "temperature") "$value°C" else "$value%"
+        if (source == "temperature") displayTemperature(value) else "$value%"
 
     private fun readMetric(source: String): Int = try {
         when (source) {
@@ -362,7 +405,7 @@ class MainActivity : Activity() {
             paint.textAlign = Paint.Align.CENTER
             paint.typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
             paint.textSize = dp(16).toFloat()
-            val label = if (source == "temperature") "$value°" else "$value%"
+            val label = if (source == "temperature") displayTemperature(value) else "$value%"
             canvas.drawText(label, cx, cy + dp(6), paint)
         }
     }
