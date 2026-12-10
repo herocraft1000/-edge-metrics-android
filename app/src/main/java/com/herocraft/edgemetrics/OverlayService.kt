@@ -338,10 +338,11 @@ class OverlayService : Service() {
 
         override fun onDraw(canvas: Canvas) {
             super.onDraw(canvas)
-            val sx = width / 28f
-            val sy = height / 28f
+            // Keep the icon artwork proportional inside the slim bar.
+            val scale = minOf(width, height) / 28f
             canvas.save()
-            canvas.scale(sx, sy)
+            canvas.translate((width - 28f * scale) / 2f, (height - 28f * scale) / 2f)
+            canvas.scale(scale, scale)
             paint.color = iconColor
             paint.style = Paint.Style.STROKE
             paint.strokeWidth = 2.2f
