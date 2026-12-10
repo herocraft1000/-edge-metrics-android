@@ -67,16 +67,23 @@ class MainActivity : Activity() {
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setBackgroundColor(bg)
-            // Android 15+ draws app content edge-to-edge. Reserve the system
-            // navigation-bar area so the app's own bottom navigation stays above it.
+            // Keep app content clear of Android's status and navigation bars.
+            // This applies to both the dashboard and settings because they share basePage().
             setOnApplyWindowInsetsListener { view, insets ->
-                val bottomInset = if (Build.VERSION.SDK_INT >= 30) {
-                    insets.getInsets(WindowInsets.Type.navigationBars()).bottom
+                val topInset: Int
+                val bottomInset: Int
+                if (Build.VERSION.SDK_INT >= 30) {
+                    val systemBars = insets.getInsets(WindowInsets.Type.systemBars())
+                    topInset = systemBars.top
+                    bottomInset = systemBars.bottom
                 } else {
                     @Suppress("DEPRECATION")
-                    insets.systemWindowInsetBottom
+                    run {
+                        topInset = insets.systemWindowInsetTop
+                        bottomInset = insets.systemWindowInsetBottom
+                    }
                 }
-                view.setPadding(view.paddingLeft, view.paddingTop, view.paddingRight, bottomInset)
+                view.setPadding(view.paddingLeft, topInset, view.paddingRight, bottomInset)
                 insets
             }
         }
